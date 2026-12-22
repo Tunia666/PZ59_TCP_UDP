@@ -9,7 +9,6 @@ const messages = Array.from(
   (_, index) =>
     String(index + 1).padStart(2, "0") + "|Сообщение_" + (index + 1),
 );
-
 function sendTcp(items) {
   return new Promise((resolve, reject) => {
     const acknowledgements = new Set();
@@ -18,9 +17,10 @@ function sendTcp(items) {
     socket.setEncoding("utf8");
     socket.setTimeout(3000);
     socket.on("connect", () => {
-      // TODO 1: отправьте каждое сообщение через socket.write.
-      // В конце каждого сообщения нужен символ перевода строки \n.
-      console.log("TCP: допишите отправку сообщений (TODO 1)");
+      // TODO 1: отправьте каждое сообщение через socket.write с переводом строки \n
+      for (const item of items) {
+        socket.write(item + "\n");
+      }
     });
     socket.on("data", (chunk) => {
       buffer += chunk;
@@ -39,7 +39,6 @@ function sendTcp(items) {
     socket.on("error", reject);
   });
 }
-
 function sendUdp(items) {
   return new Promise((resolve, reject) => {
     const socket = dgram.createSocket("udp4");
@@ -50,9 +49,10 @@ function sendUdp(items) {
     });
     socket.on("error", reject);
     socket.bind(0, HOST, () => {
-      // TODO 2: отправьте все элементы items через socket.send().
-      // Используйте UDP_PORT и HOST; сервер отвечает ACK для части сообщений.
-      console.log("UDP: допишите отправку сообщений (TODO 2)");
+      // TODO 2: отправьте все элементы items через socket.send()
+      for (const item of items) {
+        socket.send(item, UDP_PORT, HOST);
+      }
       setTimeout(() => {
         socket.close();
         resolve(acknowledgements.size);
@@ -60,13 +60,21 @@ function sendUdp(items) {
     });
   });
 }
-
 async function main() {
   const tcp = await sendTcp(messages);
   const udp = await sendUdp(messages);
-  // TODO 3: вычислите количество неподтверждённых сообщений для каждого протокола.
-  // TODO 4: выведите две строки: TCP: X/8, UDP: Y/8, и объясните различие.
-  console.log("Получено подтверждений: TCP=" + tcp + ", UDP=" + udp);
+  // TODO 3: вычислите количество неподтверждённых сообщений для каждого протокола
+  const tcpUnconfirmed = messages.length - tcp;
+  const udpUnconfirmed = messages.length - udp;
+  // TODO 4: выведите две строки TCP: X/8, UDP: Y/8 и объясните различие
+  console.log(`TCP: ${tcp}/${messages.length}`);
+  console.log(`UDP: ${udp}/${messages.length}`);
+  console.log(
+    `Неподтверждённых сообщений: TCP = ${tcpUnconfirmed}, UDP = ${udpUnconfirmed}. ` +
+      "TCP устанавливает соединение и гарантирует доставку каждого пакета по порядку, " +
+      "поэтому доходят все сообщения. UDP отправляет датаграммы без установки соединения " +
+      "и контроля доставки, поэтому часть пакетов может потеряться."
+  );
 }
 main().catch((error) => {
   console.error(error.message);
