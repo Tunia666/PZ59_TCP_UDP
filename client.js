@@ -7,7 +7,7 @@ const UDP_PORT = 41160;
 const messages = Array.from(
   { length: 8 },
   (_, index) =>
-    String(index + 1).padStart(2, "0") + "|Сообщение_" + (index + 1),
+    String(index + 1).padStart(2, "0") + " Сообщение " + (index + 1),
 );
 
 function sendTcp(items) {
@@ -18,9 +18,9 @@ function sendTcp(items) {
     socket.setEncoding("utf8");
     socket.setTimeout(3000);
     socket.on("connect", () => {
-      // TODO 1: отправьте каждое сообщение через socket.write.
-      // В конце каждого сообщения нужен символ перевода строки \n.
-      console.log("TCP: допишите отправку сообщений (TODO 1)");
+      for (const message of items) {
+        socket.write(message + "\n");
+      }
     });
     socket.on("data", (chunk) => {
       buffer += chunk;
@@ -50,9 +50,9 @@ function sendUdp(items) {
     });
     socket.on("error", reject);
     socket.bind(0, HOST, () => {
-      // TODO 2: отправьте все элементы items через socket.send().
-      // Используйте UDP_PORT и HOST; сервер отвечает ACK для части сообщений.
-      console.log("UDP: допишите отправку сообщений (TODO 2)");
+      for (const message of items) {
+        socket.send(Buffer.from(message, "utf8"), UDP_PORT, HOST);
+      }
       setTimeout(() => {
         socket.close();
         resolve(acknowledgements.size);
@@ -64,10 +64,18 @@ function sendUdp(items) {
 async function main() {
   const tcp = await sendTcp(messages);
   const udp = await sendUdp(messages);
-  // TODO 3: вычислите количество неподтверждённых сообщений для каждого протокола.
-  // TODO 4: выведите две строки: TCP: X/8, UDP: Y/8, и объясните различие.
+  const total = messages.length;
+  const tcpMissing = total - tcp;
+  const udpMissing = total - udp;
+
   console.log("Получено подтверждений: TCP=" + tcp + ", UDP=" + udp);
+  console.log(`TCP: ${tcp}/${total} (не подтверждено: ${tcpMissing})`);
+  console.log(`UDP: ${udp}/${total} (не подтверждено: ${udpMissing})`);
+  console.log(
+    "Различие: TCP устанавливает соединение и гарантирует доставку потока, а UDP отправляет отдельные датаграммы без встроенных подтверждений и повторов (при этом отсутствие прикладного ACK на localhost может быть задано логикой сервера, а не реальной потерей пакета).",
+  );
 }
+
 main().catch((error) => {
   console.error(error.message);
   process.exitCode = 1;
