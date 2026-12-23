@@ -18,9 +18,9 @@ function sendTcp(items) {
     socket.setEncoding("utf8");
     socket.setTimeout(3000);
     socket.on("connect", () => {
-      // TODO 1: отправьте каждое сообщение через socket.write.
-      // В конце каждого сообщения нужен символ перевода строки \n.
-      console.log("TCP: допишите отправку сообщений (TODO 1)");
+      for (const item of items) {
+        socket.write(item + "\n");
+      }
     });
     socket.on("data", (chunk) => {
       buffer += chunk;
@@ -50,9 +50,11 @@ function sendUdp(items) {
     });
     socket.on("error", reject);
     socket.bind(0, HOST, () => {
-      // TODO 2: отправьте все элементы items через socket.send().
-      // Используйте UDP_PORT и HOST; сервер отвечает ACK для части сообщений.
-      console.log("UDP: допишите отправку сообщений (TODO 2)");
+      for (const item of items) {
+        socket.send(item, UDP_PORT, HOST, (error) => {
+          if (error) reject(error);
+        });
+      }
       setTimeout(() => {
         socket.close();
         resolve(acknowledgements.size);
@@ -64,9 +66,11 @@ function sendUdp(items) {
 async function main() {
   const tcp = await sendTcp(messages);
   const udp = await sendUdp(messages);
-  // TODO 3: вычислите количество неподтверждённых сообщений для каждого протокола.
-  // TODO 4: выведите две строки: TCP: X/8, UDP: Y/8, и объясните различие.
-  console.log("Получено подтверждений: TCP=" + tcp + ", UDP=" + udp);
+  const unconfirmedTcp = messages.length - tcp;
+  const unconfirmedUdp = messages.length - udp;
+  console.log("TCP: " + tcp + "/" + messages.length + " (неподтверждено: " + unconfirmedTcp + ")");
+  console.log("UDP: " + udp + "/" + messages.length + " (неподтверждено: " + unconfirmedUdp + ")");
+  console.log("Различие: TCP устанавливает соединение и гарантирует доставку всех пакетов, а UDP отправляет датаграммы без установки соединения и контроля доставки, поэтому часть ответов может теряться.");
 }
 main().catch((error) => {
   console.error(error.message);
