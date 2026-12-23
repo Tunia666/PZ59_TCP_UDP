@@ -20,7 +20,7 @@ function sendTcp(items) {
     socket.on("connect", () => {
       // TODO 1: отправьте каждое сообщение через socket.write.
       // В конце каждого сообщения нужен символ перевода строки \n.
-      console.log("TCP: допишите отправку сообщений (TODO 1)");
+      items.forEach((item) => socket.write(item + "\n"));
     });
     socket.on("data", (chunk) => {
       buffer += chunk;
@@ -52,7 +52,7 @@ function sendUdp(items) {
     socket.bind(0, HOST, () => {
       // TODO 2: отправьте все элементы items через socket.send().
       // Используйте UDP_PORT и HOST; сервер отвечает ACK для части сообщений.
-      console.log("UDP: допишите отправку сообщений (TODO 2)");
+      items.forEach((item) => socket.send(item, UDP_PORT, HOST));
       setTimeout(() => {
         socket.close();
         resolve(acknowledgements.size);
@@ -66,7 +66,11 @@ async function main() {
   const udp = await sendUdp(messages);
   // TODO 3: вычислите количество неподтверждённых сообщений для каждого протокола.
   // TODO 4: выведите две строки: TCP: X/8, UDP: Y/8, и объясните различие.
-  console.log("Получено подтверждений: TCP=" + tcp + ", UDP=" + udp);
+  const tcpMissing = messages.length - tcp;
+  const udpMissing = messages.length - udp;
+  console.log("TCP: " + tcp + "/" + messages.length + ", без ACK: " + tcpMissing);
+  console.log("UDP: " + udp + "/" + messages.length + ", без ACK: " + udpMissing);
+  console.log("Сервер намеренно не отвечает на каждое четвёртое UDP-сообщение. Отсутствие ACK не доказывает потерю пакета.");
 }
 main().catch((error) => {
   console.error(error.message);
