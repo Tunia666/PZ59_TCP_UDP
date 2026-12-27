@@ -22,6 +22,7 @@ function sendTcp(items) {
     socket.setTimeout(3000);
 
     socket.on("connect", () => {
+      // TODO 1
       for (const item of items) {
         socket.write(item + "\n");
       }
@@ -59,6 +60,7 @@ function sendUdp(items) {
     socket.on("error", reject);
 
     socket.bind(0, HOST, () => {
+       // TODO 2
       for (const item of items) {
         socket.send(Buffer.from(item), UDP_PORT, HOST);
       }
@@ -74,6 +76,8 @@ async function main() {
   const tcp = await sendTcp(messages);
   const udp = await sendUdp(messages);
 
+  // TODO 3:
+  // TODO 4
   const tcpUnconfirmed = messages.length - tcp;
   const udpUnconfirmed = messages.length - udp;
 
